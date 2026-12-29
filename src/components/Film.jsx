@@ -1,10 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
 
 import { Reveal, Stagger, StaggerItem } from "./primitives";
 
-const FILM_IMG =
-  "https://images.unsplash.com/photo-1575550979243-c5940f5a3e3c?q=80&w=2400&auto=format&fit=crop";
+const FILM_IMG = "/images/hand-working.jpg";
 
 function Film() {
   const ref = useRef(null);
@@ -12,6 +11,18 @@ function Film() {
   const scale = useTransform(scrollYProgress, [0, 0.5, 1], [1.2, 1.02, 1.2]);
   const y = useTransform(scrollYProgress, [0, 1], ["-8%", "8%"]);
   const [open, setOpen] = useState(false);
+  const closeRef = useRef(null);
+  const openRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    closeRef.current?.focus();
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const close = () => { setOpen(false); openRef.current?.focus?.(); };
 
   return (
     <>
@@ -47,31 +58,40 @@ function Film() {
       </section>
 
       {/* The poster / player */}
-      <section className="film" ref={ref} id="film">
-        <motion.div className="film__poster" style={{ onClick: () => {} }} onMouseDown={() => setOpen(true)}>
-          <motion.img src={FILM_IMG} alt="Still from the Noctis campaign film" style={{ y, scale }} />
-          <motion.div className="film__center" style={{ onClick: () => {} }} onMouseDown={() => setOpen(true)} layout>
+      <motion.button
+        type="button"
+        className="film"
+        ref={ref}
+        id="film"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => { openRef.current = document.activeElement; setOpen(true); }}
+        style={{ display: "block", width: "100%", border: 0, padding: 0, background: "transparent", textAlign: "left" }}
+      >
+        <motion.span className="film__poster" style={{ display: "block", position: "absolute", inset: 0 }}>
+          <motion.img src={FILM_IMG} alt="A hand working at the atelier table, still from the campaign film" style={{ y, scale }} />
+          <motion.span className="film__center" style={{ display: "block" }} layout>
             <Reveal>
               <Stagger gap={0.14}>
                 <StaggerItem>
-                  <div className="film__play"><span/></div>
+                  <span className="film__play"><span/></span>
                 </StaggerItem>
                 <StaggerItem>
                   <span className="label">Press to view</span>
                 </StaggerItem>
                 <StaggerItem>
-                  <h3 className="display display--sm" style={{ margin: "1.2rem 0 0.6rem" }}>
+                  <span className="display display--sm" style={{ margin: "1.2rem 0 0.6rem", display: "block" }}>
                     Le Souffle — <span className="italic">une nuit</span>
-                  </h3>
+                  </span>
                 </StaggerItem>
                 <StaggerItem>
-                  <div className="mono" style={{ opacity: 0.6 }}>Campaign · MMXXV</div>
+                  <span className="mono" style={{ opacity: 0.6 }}>Campaign · MMXXV</span>
                 </StaggerItem>
               </Stagger>
             </Reveal>
-          </motion.div>
-        </motion.div>
-      </section>
+          </motion.span>
+        </motion.span>
+      </motion.button>
 
       <AnimatePresence>
         {open && (
@@ -80,17 +100,20 @@ function Film() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4 }}
-            onClick={() => setOpen(false)}
+            onClick={close}
             style={{ position: "fixed", inset: 0, zIndex: 10500, background: "rgba(2,2,2,0.96)",
               display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Le Souffle — campaign film"
               initial={{ scale: 0.94 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.96 }}
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               style={{ width: "min(92vw, 1100px)", aspectRatio: "16 / 9", position: "relative",
-                overflow: "hidden", background: "#000" }}
+                overflow: "hidden", background: "var(--void)" }}
               onClick={(e) => e.stopPropagation()}
             >
               <motion.img src={FILM_IMG} alt=""
@@ -105,8 +128,16 @@ function Film() {
                   </div>
                 </div>
               </div>
-              <div className="mono" style={{ position: "absolute", top: "1.4rem", right: "1.6rem",
-                color: "var(--bone)", opacity: 0.7 }}>Close ✕</div>
+              <button
+                ref={closeRef}
+                type="button"
+                onClick={close}
+                className="mono"
+                style={{ position: "absolute", top: "1.4rem", right: "1.6rem",
+                  color: "var(--bone)", opacity: 0.7, background: "none", border: 0, cursor: "pointer" }}
+              >
+                Close ✕
+              </button>
             </motion.div>
           </motion.div>
         )}

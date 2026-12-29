@@ -98,7 +98,7 @@ function Notes() {
             </div>
             <div className="notes__visual">
               <div className="img-mask img-square img--noir">
-                <img src={n.img} alt="" loading="lazy" />
+                <img src={n.img} alt={`${n.name} — ${n.subtitle}`} loading="lazy" />
               </div>
             </div>
           </div>
@@ -107,6 +107,7 @@ function Notes() {
 
       {/* Desktop: pinned horizontal reveal */}
       <section className="section notes pinned" id="notes-desktop" ref={ref} style={{ height: `${NOTES.length * 90}vh` }}>
+        <h2 className="sr-only">Fragrance notes — six chapters</h2>
         <div className="notes__pin">
           <motion.div className="notes__counter" style={{ x: "-2vw" }}>
             <motion.span>{counterText}</motion.span>
@@ -133,7 +134,7 @@ function Notes() {
                 </div>
                 <div className="notes__visual">
                   <div className="img-mask img-square img--noir">
-                    <img src={n.img} alt="" loading="lazy" />
+                    <img src={n.img} alt={`${n.name} — ${n.subtitle}`} loading="lazy" />
                   </div>
                 </div>
               </div>

@@ -14,6 +14,7 @@ function Philosophy() {
 
   return (
     <section className="section section--pad" id="philosophy" ref={ref}>
+      <h2 className="sr-only">Philosophy</h2>
       <span className="section-num">§ 01 — Philosophy</span>
 
       <div className="split" style={{ minHeight: "220vh" }}>
@@ -21,7 +22,7 @@ function Philosophy() {
         <div className="phil__panel">
           <motion.div style={{ opacity: fade, width: "100%" }}>
             <div className="img-mask img-tall img--subdued" style={{ maxWidth: 560, margin: "0 auto" }}>
-              <motion.img src={PHIL_IMG} alt="" style={{ y, scale: 1.12 }} loading="lazy" />
+              <motion.img src={PHIL_IMG} alt="Raw materials arranged on a low bench, ready for maceration" style={{ y, scale: 1.12 }} loading="lazy" />
             </div>
             <div className="mono" style={{ marginTop: "1.6rem", textAlign: "center" }}>
               No. 01 — On beginning in darkness

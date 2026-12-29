@@ -5,9 +5,25 @@ import { Reveal, Stagger, StaggerItem } from "./primitives";
 
 const MARQUEE = "NOCTIS — A House of Perfume — ";
 const COLS = [
-  { h: "Maison", items: ["Philosophy", "The perfumers", "Press", "Stockists"] },
-  { h: "Fragrances", items: ["Embrun", "Salinière", "Veille", "Lampe", "Onde", "Cendre"] },
-  { h: "Contact", items: ["Atelier — 18 Quai de Bercy", "Paris, 75012", "archive@noctis.paris", "+33 1 44 00 00 00"] },
+  { h: "Maison", items: [
+    { label: "Philosophy", href: "#philosophy" },
+    { label: "The perfumers", href: "#craft" },
+    { label: "Press", href: "#film" },
+  ] },
+  { h: "Fragrances", items: [
+    { label: "Embrun", href: "#notes" },
+    { label: "Salinière", href: "#notes" },
+    { label: "Veille", href: "#notes" },
+    { label: "Lampe", href: "#notes" },
+    { label: "Onde", href: "#notes" },
+    { label: "Cendre", href: "#notes" },
+  ] },
+  { h: "Contact", items: [
+    { label: "Atelier — 18 Quai de Bercy", plain: true },
+    { label: "Paris, 75012", plain: true },
+    { label: "archive@noctis.paris", href: "mailto:archive@noctis.paris" },
+    { label: "+33 1 44 00 00 00", href: "tel:+33144000000" },
+  ] },
 ];
 
 function Footer() {
@@ -78,6 +94,11 @@ function Footer() {
               <p className="body-copy body-copy--narrow" style={{ marginTop: "1rem" }}>
                 A small house composing fragrance after dark, in a printworks above the Seine.
               </p>
+              <Reveal delay={0.08}>
+                <ul style={{ marginTop: "1.2rem" }}>
+                  {COLS[0].items.map((i) => <li key={i.label}><a href={i.href}>{i.label}</a></li>)}
+                </ul>
+              </Reveal>
             </Reveal>
           </div>
           {COLS.slice(1).map((c) => (
@@ -85,7 +106,13 @@ function Footer() {
               <Reveal><h5>{c.h}</h5></Reveal>
               <Reveal delay={0.08}>
                 <ul>
-                  {c.items.map((i) => <li key={i}><a href="#top">{i}</a></li>)}
+                  {c.items.map((i) => (
+                    <li key={i.label}>
+                      {i.href
+                        ? <a href={i.href}>{i.label}</a>
+                        : <span className="plain">{i.label}</span>}
+                    </li>
+                  ))}
                 </ul>
               </Reveal>
             </div>
@@ -96,7 +123,7 @@ function Footer() {
         <div className="footer__base">
           <span>© MMXXV Noctis Paris — All rights reserved</span>
           <span>Composed in Grasse · Bottled in Paris</span>
-          <span>Fraîcheur — an olfactory biography</span>
+          <span>Photography: the house archive · Type: Fraunces &amp; Inter (OFL)</span>
         </div>
       </div>
     </footer>

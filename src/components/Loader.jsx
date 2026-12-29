@@ -2,24 +2,11 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 function Loader() {
-  const [count, setCount] = useState(0);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    let raf;
-    const start = performance.now();
-    const dur = 2000;
-    let active = true;
-    const tick = (t) => {
-      if (!active) return;
-      const p = Math.min((t - start) / dur, 1);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setCount(Math.round(eased * 100));
-      if (p < 1) raf = requestAnimationFrame(tick);
-      else setTimeout(() => setDone(true), 420);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => { active = false; cancelAnimationFrame(raf); };
+    const t = setTimeout(() => setDone(true), 2000);
+    return () => clearTimeout(t);
   }, []);
 
   return (
@@ -53,7 +40,7 @@ function Loader() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.3 }}
           >
-            {String(count).padStart(2, "0")} &middot; Composing the night
+            Composing the night
           </motion.div>
         </motion.div>
       )}

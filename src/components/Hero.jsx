@@ -3,8 +3,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 
 import { Stagger, StaggerItem } from "./primitives";
 
-const HERO_IMG =
-  "https://images.unsplash.com/photo-1503423203428-2d6d8e0ec03d?q=80&w=2400&auto=format&fit=crop";
+const HERO_IMG = "/images/finished-flacon.jpg";
 
 function Hero() {
   const ref = useRef(null);
@@ -17,7 +16,7 @@ function Hero() {
   return (
     <section className="hero" id="top" ref={ref}>
       <motion.div className="hero__bg" style={{ y, scale }}>
-        <img src={HERO_IMG} alt="" loading="eager" />
+        <img src={HERO_IMG} alt="The finished Noctis flacon in low light" loading="eager" />
       </motion.div>
 
       <motion.div
