@@ -1,13 +1,13 @@
 import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
 
-import { Reveal, Stagger, StaggerItem, Parallax } from "./primitives";
+import { useMediaQuery } from "./primitives";
 
-const CRAFT_IMGS = [
-  "/images/materials.jpg",
-  "/images/glass-vessels.jpg",
-  "/images/hand-working.jpg",
-  "/images/finished-flacon.jpg",
+const SHOTS = [
+  { src: "/images/materials.jpg", alt: "Materials arranged on a low bench", label: "Raw materials", w: 1800, h: 2242 },
+  { src: "/images/glass-vessels.jpg", alt: "Glass vessels at rest", label: "Glass vessels", w: 1400, h: 1744 },
+  { src: "/images/hand-working.jpg", alt: "A worktable with blotter paper, brass rulers and glass stoppers", label: "Worktable", w: 1400, h: 1750 },
+  { src: "/images/finished-flacon.jpg", alt: "Finished flacon in low light", label: "Finished flacon", w: 1600, h: 2000 },
 ];
 
 const STEPS = [
@@ -17,101 +17,106 @@ const STEPS = [
   { k: "04", t: "Silence", d: "Before release, the formula sits untouched for a full season. If it survives our memory, it ships." },
 ];
 
+function CraftShot({ shot, index, progress, reduce, wide }) {
+  const travel = wide
+    ? [44, 88, 34, 64][index]
+    : [6, 10, 5, 8][index];
+  const y = useTransform(progress, [0, 1], reduce ? [0, 0] : [travel, -travel]);
+  const imgY = useTransform(progress, [0, 1], reduce ? ["0%", "0%"] : ["-2.2%", "2.2%"]);
+  return (
+    <motion.figure className="craft__shot" style={{ y }}>
+      <div className="craft__shot-media">
+        <motion.img
+          src={shot.src}
+          alt={shot.alt}
+          width={shot.w}
+          height={shot.h}
+          loading="lazy"
+          style={{ y: imgY }}
+        />
+      </div>
+      <figcaption>{shot.label}</figcaption>
+    </motion.figure>
+  );
+}
+
 function Craft() {
-  const galleryRef = useRef(null);
-  const { scrollYProgress } = useScroll({ target: galleryRef, offset: ["start end", "end start"] });
-  const cap = useTransform(scrollYProgress, [0, 1], ["bottom", "top"]);
-  const progress = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
+  const reduce = useReducedMotion();
+  const wide = useMediaQuery("(min-width: 768px)");
+  const sectionRef = useRef(null);
+  const headRef = useRef(null);
+  const stepsRef = useRef(null);
+  const stripRef = useRef(null);
+  const headInView = useInView(headRef, { once: true, amount: 0.35 });
+  const stepsInView = useInView(stepsRef, { once: true, amount: 0.25 });
+  const { scrollYProgress: sectionProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start 0.78", "end 0.62"],
+  });
+  const { scrollYProgress: stripProgress } = useScroll({
+    target: stripRef,
+    offset: ["start end", "end start"],
+  });
+  const lineScale = useTransform(sectionProgress, [0, 1], reduce ? [1, 1] : [0, 1]);
 
   return (
-    <section className="section section--pad" id="craft" ref={galleryRef}>
-      <span className="section-num">§ 03 — Craftsmanship</span>
-
-      {/* Intro */}
-      <div className="split--offset split" style={{ paddingBottom: "clamp(4rem, 10vh, 8rem)" }}>
-        <div>
-          <Reveal><span className="label">The House Method</span></Reveal>
-          <Reveal delay={0.06}>
-            <h2 className="display display--md" style={{ marginTop: "1.4rem", maxWidth: "13ch" }}>
-              Made slowly,<br /><span className="italic">by almost no one.</span>
-            </h2>
-          </Reveal>
-        </div>
-        <div>
-          <Reveal delay={0.1}>
-            <p className="body-copy body-copy--wide" style={{ maxWidth: "52ch" }}>
+    <section className="craft" id="craft" ref={sectionRef}>
+      <div className="wrap">
+        <div className="craft__head" ref={headRef}>
+          <motion.h2
+            className="display craft__title"
+            initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
+            animate={{ clipPath: headInView ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)" }}
+            transition={{ duration: reduce ? 0 : 0.85, ease: [0.16, 1, 0.3, 1] }}
+          >
+            Made slowly, by almost no one.
+          </motion.h2>
+          <div className="craft__intro">
+            <p className="craft__copy">
               Noctis is the work of four perfumers and one apprentice,
               working in a printworks above the Seine. We weigh our own materials,
-              bottle by hand, and refuse outside investment. Every step is unfashionable on purpose,
-              because fragrance is not a product category. It is a record of attention.
+              bottle by hand, and refuse outside investment. Every step is
+              unfashionable on purpose, because fragrance is not a product
+              category. It is a record of attention.
             </p>
-          </Reveal>
-          <Reveal delay={0.14}>
-            <div style={{ display: "flex", gap: "2rem", flexWrap: "wrap", marginTop: "1.8rem" }}>
-              <div className="mono">4 perfumers</div>
-              <div className="mono">1 apprentice</div>
-              <div className="mono">40 nights rest</div>
-              <div className="mono">Numbered editions</div>
-            </div>
-          </Reveal>
-        </div>
-      </div>
-
-      {/* Editorial gallery — art-directed asymmetric, with parallax */}
-      <div className="craft__gallery" style={{ marginBottom: "clamp(4rem, 10vh, 8rem)" }}>
-        <div className="img-mask craft__cell craft__c1">
-          <Parallax speed={0.18} style={{ height: "100%" }}>
-            <img src={CRAFT_IMGS[0]} alt="Materials arranged on a low bench" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
-          </Parallax>
-        </div>
-        <div className="img-mask craft__cell craft__c2 img--noir">
-          <Parallax speed={-0.12} style={{ height: "100%" }}>
-            <img src={CRAFT_IMGS[1]} alt="Glass vessels at rest" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
-          </Parallax>
-        </div>
-        <div className="img-mask craft__cell craft__c3">
-          <Parallax speed={0.22} style={{ height: "100%" }}>
-            <img src={CRAFT_IMGS[2]} alt="Hand working at a low table" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
-          </Parallax>
-        </div>
-        <div className="img-mask craft__cell craft__c4 img--subdued">
-          <Parallax speed={-0.16} style={{ height: "100%" }}>
-            <img src={CRAFT_IMGS[3]} alt="Finished flacon in low light" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
-          </Parallax>
-        </div>
-      </div>
-
-      {/* Process steps — editorial numbered list */}
-      <div className="split">
-        <div>
-          <Reveal><span className="label">Four operations</span></Reveal>
-          <Reveal delay={0.06}>
-            <p className="lede" style={{ marginTop: "1.4rem", fontSize: "2rem", maxWidth: "14ch" }}>
-              Each fragrance passes through <span className="italic">four</span> quiet operations.
+            <p className="craft__stats">
+              4 perfumers <span aria-hidden="true">/</span> 1 apprentice <span aria-hidden="true">/</span> 40 nights rest <span aria-hidden="true">/</span> Numbered editions
             </p>
-          </Reveal>
-          <Reveal delay={0.1}>
-            <div className="mono" style={{ marginTop: "1.4rem", opacity: 0.6 }}>
-              None of them can be rushed. None of them repeat.
-            </div>
-          </Reveal>
+          </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <Stagger gap={0.12}>
-            {STEPS.map((s) => (
-              <StaggerItem key={s.k} className="" style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "2rem", padding: "1.8rem 0", borderTop: "1px solid var(--hair)" }}>
-                <span className="display" style={{ fontSize: "1.4rem", color: "var(--ash)", alignSelf: "start" }}>{s.k}</span>
-                <div>
-                  <h3 className="serif" style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>{s.t}</h3>
-                  <p className="body-copy" style={{ maxWidth: "36ch" }}>{s.d}</p>
-                </div>
-              </StaggerItem>
-            ))}
-          </Stagger>
-          <motion.div
-            style={{ height: 1, background: "var(--bone)", alignSelf: "flex-start", width: progress, margin: "1rem 0 0" }}
+        <ol className="craft__steps" ref={stepsRef}>
+          <motion.span
+            className="craft__steps-line"
+            aria-hidden="true"
+            style={{ scaleX: lineScale }}
           />
+          {STEPS.map((step, index) => (
+            <motion.li
+              className="craft__step"
+              key={step.k}
+              initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
+              animate={{ clipPath: stepsInView ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)" }}
+              transition={{ duration: reduce ? 0 : 0.7, delay: reduce ? 0 : index * 0.09, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <span className="craft__step-num">{step.k}</span>
+              <h3 className="craft__step-title">{step.t}</h3>
+              <p className="craft__step-text">{step.d}</p>
+            </motion.li>
+          ))}
+        </ol>
+
+        <div className="craft__strip" ref={stripRef}>
+          {SHOTS.map((shot, index) => (
+            <CraftShot
+              key={shot.src}
+              shot={shot}
+              index={index}
+              progress={stripProgress}
+              reduce={reduce}
+              wide={wide}
+            />
+          ))}
         </div>
       </div>
     </section>

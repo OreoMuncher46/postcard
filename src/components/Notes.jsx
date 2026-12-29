@@ -1,157 +1,179 @@
 import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
 
-import { Reveal } from "./primitives";
+import { FRAGRANCES } from "../data/fragrances";
 
-const NOTES = [
-  {
-    n: "01",
-    name: "Embrun",
-    subtitle: "Twilight on linen",
-    img: "/images/embrun.jpg",
-    pyramid: ["Bergamot, cold peel", "Iris root, white tea", "Vetiver, damp cedar"],
-    body: "The first coolness after a long day. Embrun opens like a window thrown wide into September air — citrus thinning into something powdery, mineral, almost absent. It is the scent of getting dressed to leave a place you love.",
-    meta: "Citrus · Iris · Wood",
-  },
-  {
-    n: "02",
-    name: "Salinière",
-    subtitle: "Salt, ash, and thread",
-    img: "/images/saliniere.jpg",
-    pyramid: ["Sea salt, pink pepper", "Ambrette, dried lavender", "Smoked amber, driftwood"],
-    body: "Drawn from a coastline that forgets the season. Salinière is a briny, animalic fragrance: salt caught in animal musk, charred wood carried on a cold wind. It sits close to the skin and refuses to perform.",
-    meta: "Marine · Musky · Smoky",
-  },
-  {
-    n: "03",
-    name: "Veille",
-    subtitle: "A candle kept lit",
-    img: "/images/veille.jpg",
-    pyramid: ["Beeswax, almond milk", "Tonka, immortelle", "Cashmeran, soft suede"],
-    body: "Veille means the vigil — the hours one stays awake, watching. Warm wax, a low table, a cushion dented from sitting. A fragrance built around beeswax and tonka, rounded and low, as if lit from within.",
-    meta: "Gourmand · Resinous · Warm",
-  },
-  {
-    n: "04",
-    name: "Lampe",
-    subtitle: "Pressed glass, burnt oil",
-    img: "/images/lampe.jpg",
-    pyramid: ["Neroli, bitter almond", "Tuberose, hay", "Labdanum, black leather"],
-    body: "Not flowers, but the memory of them. Tuberose pressed into leather and dried hay; neroli turned slightly bitter by almond. Lampe smells like an empty room the morning after a long dinner.",
-    meta: "Floral · Leathery · Bitter",
-  },
-  {
-    n: "05",
-    name: "Onde",
-    subtitle: "The hush before rain",
-    img: "/images/onde.jpg",
-    pyramid: ["Green cardamom, wet stone", "Galbanum, violet leaf", "Oakmoss, cold incense"],
-    body: "The electric green of a field before a storm. Onde is sharp and mineral, all topnote and shadow. It fades the way weather fades: completely, and without apology.",
-    meta: "Green · Mineral · Chypre",
-  },
-  {
-    n: "06",
-    name: "Cendre",
-    subtitle: "What remains",
-    img: "/images/cendre.jpg",
-    pyramid: ["Birch tar, dried tobacco", "Vanilla absolute, myrrh", "Sandalwood, grey musk"],
-    body: "The last of the six. Cendre means ash. A fragrance of quiet combustion — birch tar and dried tobacco, vanilla made grey, myrrh risen from a cold censer. It is what the room still holds after everyone has left.",
-    meta: "Smoky · Balsamic · Deep",
-  },
-];
+function tracePath(index, layer) {
+  const base = [22, 55, 88][layer];
+  const amp = [13, 16, 11][layer] * (0.85 + ((index * 7) % 5) * 0.06);
+  const freq = 2 + layer * 0.65 + (index % 3) * 0.28;
+  const phase = index * 0.95 + layer * 1.6;
+  let d = `M 0 ${base}`;
+  for (let x = 0; x <= 640; x += 8) {
+    const t = x / 640;
+    const envelope = Math.sin(Math.PI * t);
+    const y =
+      base +
+      Math.sin(t * Math.PI * 2 * freq + phase) * amp * envelope +
+      Math.sin(t * Math.PI * 2 * freq * 1.9 + phase * 0.6) * amp * 0.28 * envelope;
+    d += ` L ${x} ${y.toFixed(1)}`;
+  }
+  return d;
+}
 
-function Notes() {
+function ScentTrace({ index, active }) {
+  const reduce = useReducedMotion();
+  const layers = [0, 1, 2];
+  const pulsePath = tracePath(index, 1);
+  return (
+    <svg
+      className="scent-trace"
+      viewBox="0 0 640 110"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {[18, 55, 92].map((y) => (
+        <line key={y} x1="0" y1={y} x2="640" y2={y} className="scent-trace__rule" />
+      ))}
+      {layers.map((layer) => (
+        <motion.path
+          key={layer}
+          d={tracePath(index, layer)}
+          className={layer === 1 ? "scent-trace__line scent-trace__line--accent" : "scent-trace__line"}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={layer === 1 ? 1.8 : 1.1}
+          vectorEffect="non-scaling-stroke"
+          initial={reduce ? { pathLength: 1 } : { pathLength: 0 }}
+          whileInView={{ pathLength: 1 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: reduce ? 0 : 0.9, delay: reduce ? 0 : layer * 0.08, ease: [0.16, 1, 0.3, 1] }}
+        />
+      ))}
+      {!reduce && (
+        <motion.path
+          d={pulsePath}
+          className="scent-trace__pulse"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          pathLength="640"
+          strokeDasharray="48 592"
+          initial={{ strokeDashoffset: 640, opacity: 0 }}
+          animate={active ? { strokeDashoffset: [640, 0], opacity: 1 } : { strokeDashoffset: 640, opacity: 0 }}
+          transition={active
+            ? { strokeDashoffset: { duration: 3.8, repeat: Infinity, ease: "linear", delay: (index % 3) * 0.3 }, opacity: { duration: 0.25 } }
+            : { duration: 0.2 }}
+        />
+      )}
+    </svg>
+  );
+}
+
+function Chapter({ f, index }) {
   const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-
-  // Desktop: shift stage horizontally driven by scroll
-  const x = useTransform(scrollYProgress, [0, 1], ["3%", `-${(NOTES.length - 1) * 100 - 3}%`]);
-  const counter = useTransform(scrollYProgress, [0, 1], [1, NOTES.length]);
-  const counterText = useTransform(counter, (v) => String(Math.min(NOTES.length, Math.floor(v) + 1)).padStart(2, "0"));
+  const headRef = useRef(null);
+  const gridRef = useRef(null);
+  const reduce = useReducedMotion();
+  const active = useInView(ref, { amount: 0.2 });
+  const headInView = useInView(headRef, { once: true, amount: 0.4 });
+  const gridInView = useInView(gridRef, { once: true, amount: 0.15 });
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end start"],
+  });
+  const dir = index % 2 === 0 ? 1 : -1;
+  const titleX = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [-12 * dir, 12 * dir]);
+  const shapeY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [-22, 22]);
+  const imageY = useTransform(scrollYProgress, [0, 1], reduce ? ["0%", "0%"] : ["-2.6%", "2.6%"]);
+  const captionX = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [10 * dir, -10 * dir]);
 
   return (
-    <>
-      {/* Mobile: vertical stack */}
-      <section className="section notes" id="notes" style={{ display: "none" }} data-mobile>
-        <div style={{ padding: "5rem var(--pad-x) 2rem" }}>
-          <Reveal><span className="label">§ 02 — Fragrance Notes</span></Reveal>
-          <Reveal delay={0.08}>
-            <h2 className="display display--md" style={{ marginTop: "1.4rem", maxWidth: "16ch" }}>
-              Six chapters,<br /><span className="italic">written in scent.</span>
-            </h2>
-          </Reveal>
-        </div>
-        {NOTES.map((n) => (
-          <div key={n.n} className="notes__slide" style={{ position: "relative", borderBottom: "1px solid var(--hair)" }}>
-            <div className="notes__copy">
-              <span className="mono">{n.n} / 06 · {n.meta}</span>
-              <h3 className="display display--lg" style={{ marginTop: "1rem" }}>{n.name}</h3>
-              <p className="lede" style={{ fontSize: "1.4rem", margin: "0.8rem 0 1.4rem", maxWidth: "none" }}>{n.subtitle}</p>
-              <p className="body-copy" style={{ maxWidth: "none" }}>{n.body}</p>
-              <div style={{ marginTop: "1.6rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                {n.pyramid.map((p, i) => (
-                  <span key={i} className="mono" style={{ opacity: 0.6 - i * 0.12 }}>
-                    {["Top", "Heart", "Base"][i]} — {p}
-                  </span>
+    <section
+      ref={ref}
+      id={f.id}
+      className={`chapter chapter--${f.id}${index % 2 === 1 ? " chapter--reverse" : ""}`}
+      aria-labelledby={`${f.id}-name`}
+    >
+      <div className="wrap chapter__inner">
+        <header className="chapter__head" ref={headRef}>
+          <span className="chapter__num" aria-hidden="true">{f.n}</span>
+          <motion.h3
+            className="chapter__name display"
+            id={`${f.id}-name`}
+            style={{ x: titleX }}
+            initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
+            animate={{ clipPath: headInView ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)" }}
+            transition={{ duration: reduce ? 0 : 0.85, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {f.name}
+          </motion.h3>
+          <motion.p
+            className="chapter__meta"
+            initial={reduce ? false : { opacity: 0, x: 16 }}
+            animate={{ opacity: headInView ? 1 : 0, x: headInView ? 0 : 16 }}
+            transition={{ duration: reduce ? 0 : 0.6, delay: reduce ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <span className="chapter__sub">{f.subtitle}</span>
+            <span className="chapter__family">{f.family}</span>
+          </motion.p>
+        </header>
+
+        <div className="chapter__grid" ref={gridRef}>
+          <div className="chapter__copy">
+            <p className="chapter__body">{f.body}</p>
+            <div className="chapter__notes">
+              <ScentTrace index={index} active={active} />
+              <dl className="chapter__pyramid" aria-label={`${f.name} notes`}>
+                {f.pyramid.map((note, i) => (
+                  <div key={i}>
+                    <dt>{["Top", "Heart", "Base"][i]}</dt>
+                    <dd>{note}</dd>
+                  </div>
                 ))}
-              </div>
-            </div>
-            <div className="notes__visual">
-              <div className="img-mask img-square img--noir">
-                <img src={n.img} alt="" loading="lazy" />
-              </div>
+              </dl>
             </div>
           </div>
-        ))}
-      </section>
 
-      {/* Desktop: pinned horizontal reveal */}
-      <section className="section notes pinned" id="notes-desktop" ref={ref} style={{ height: `${NOTES.length * 90}vh` }}>
-        <div className="notes__pin">
-          <motion.div className="notes__counter" style={{ x: "-2vw" }}>
-            <motion.span>{counterText}</motion.span>
-            <span>of 06</span>
-          </motion.div>
-
-          <motion.div className="notes__stage" style={{ x, display: "flex", width: `${NOTES.length * 100}%` }}>
-            {NOTES.map((n, i) => (
-              <div key={n.n} className="notes__slide" style={{ width: `${100 / NOTES.length}%`, flexShrink: 0 }}>
-                <div className="notes__copy">
-                  <span className="mono">N° {n.n} · {n.meta}</span>
-                  <h3 className="display display--lg" style={{ marginTop: "1rem" }}>{n.name}</h3>
-                  <p className="lede" style={{ fontSize: "1.3rem", margin: "0.7rem 0 1.2rem" }}>{n.subtitle}</p>
-                  <p className="body-copy">{n.body}</p>
-                  <div style={{ marginTop: "1.6rem", display: "flex", flexDirection: "column", gap: "0.55rem" }}>
-                    {n.pyramid.map((p, j) => (
-                      <span key={j} className="mono" style={{ opacity: 0.65 - j * 0.15,
-                        display: "flex", gap: "1rem" }}>
-                        <span style={{ width: "4rem", flex: "none" }}>{["Top", "Heart", "Base"][j]}</span>
-                        <span style={{ color: "var(--smoke)" }}>{p}</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="notes__visual">
-                  <div className="img-mask img-square img--noir">
-                    <img src={n.img} alt="" loading="lazy" />
-                  </div>
-                </div>
+          <motion.figure
+            className="chapter__visual"
+            initial={reduce ? false : { clipPath: "inset(100% 0 0 0)" }}
+            animate={{ clipPath: gridInView ? "inset(0% 0 0 0)" : "inset(100% 0 0 0)" }}
+            transition={{ duration: reduce ? 0 : 0.9, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <motion.div className="chapter__arch-wrap" style={{ y: shapeY }}>
+              <div className="chapter__arch">
+                <motion.img
+                  src={f.img}
+                  alt={`${f.name} fragrance bottle`}
+                  width="800"
+                  height="1000"
+                  loading="lazy"
+                  style={{ y: imageY }}
+                />
               </div>
-            ))}
-          </motion.div>
+            </motion.div>
+            <motion.figcaption className="chapter__caption" style={{ x: captionX }}>
+              <span>{f.name} fragrance</span>
+              <span>Plate {f.n}</span>
+            </motion.figcaption>
+          </motion.figure>
         </div>
-      </section>
+      </div>
+    </section>
+  );
+}
 
-      <style>{`
-        @media (max-width: 767px) {
-          #notes[data-mobile] { display: block !important; }
-          #notes-desktop { display: none !important; }
-        }
-        @media (min-width: 768px) {
-          #notes-desktop { display: block; }
-        }
-      `}</style>
-    </>
+function Notes() {
+  return (
+    <div className="fragrances" aria-label="The six fragrances">
+      {FRAGRANCES.map((f, index) => (
+        <Chapter key={f.id} f={f} index={index} />
+      ))}
+    </div>
   );
 }
 

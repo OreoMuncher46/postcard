@@ -1,77 +1,98 @@
-import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
-
+import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Stagger, StaggerItem } from "./primitives";
 
-const HERO_IMG =
-  "https://images.unsplash.com/photo-1503423203428-2d6d8e0ec03d?q=80&w=2400&auto=format&fit=crop";
+const HERO_IMG = "/images/finished-flacon.jpg";
+
+function parisTime() {
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Paris",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date());
+  } catch {
+    return "";
+  }
+}
 
 function Hero() {
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", "32%"]);
-  const scale = useTransform(scrollYProgress, [0, 1], [1.06, 1.22]);
-  const titleY = useTransform(scrollYProgress, [0, 1], ["0%", "-90%"]);
-  const titleOpacity = useTransform(scrollYProgress, [0, 0.55], [1, 0]);
+  const [time, setTime] = useState("");
+  const heroRef = useRef(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const titleY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [0, 84]);
+  const discY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [0, 180]);
+
+  useEffect(() => {
+    const tick = () => setTime(parisTime());
+    tick();
+    const id = window.setInterval(tick, 30000);
+    return () => window.clearInterval(id);
+  }, []);
 
   return (
-    <section className="hero" id="top" ref={ref}>
-      <motion.div className="hero__bg" style={{ y, scale }}>
-        <img src={HERO_IMG} alt="" loading="eager" />
-      </motion.div>
+    <section className="hero" id="top" ref={heroRef}>
+      <div className="wrap">
+        <div className="hero__topline">
+          <span>A house of perfume</span>
+          <span className="hero__clock">{time ? `Paris, ${time}` : "Paris"}</span>
+        </div>
 
-      <motion.div
-        className="hero__title"
-        style={{ y: titleY, opacity: titleOpacity }}
-      >
-        <Stagger gap={0.14}>
-          <StaggerItem>
-            <span className="label" style={{ display: "block", marginBottom: "2.2rem" }}>
-              A House of Perfume — Est. Paris
+        <div className="hero__stage">
+          <motion.div
+            className="hero__disc"
+            aria-hidden="true"
+            initial={reduce ? false : { scale: 0.68, rotate: -22, opacity: 0 }}
+            animate={{ scale: 1, rotate: 0, opacity: 1 }}
+            transition={{ duration: 1.15, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            style={{ y: discY }}
+          >
+            <span className="hero__orbit" aria-hidden="true">
+              <svg viewBox="0 0 100 100" focusable="false">
+                <circle className="hero__orbit-track" cx="50" cy="50" r="49" />
+                <circle className="hero__orbit-arc" cx="50" cy="50" r="49" pathLength="100" />
+              </svg>
             </span>
+            <div className="hero__disc-inner">
+              <img
+                src={HERO_IMG}
+                alt=""
+                width="1600"
+                height="2000"
+                loading="eager"
+                fetchPriority="high"
+              />
+            </div>
+          </motion.div>
+          <motion.h1 className="hero__title display" style={{ y: titleY }}>NOCTIS</motion.h1>
+        </div>
+
+        <Stagger className="hero__bottom" gap={0.08}>
+          <StaggerItem>
+            <p className="hero__lede">A Parisian perfume house composing fragrance after dark.</p>
           </StaggerItem>
           <StaggerItem>
-            <h1 className="display display--xl">
-              N<span className="italic">o</span>ctis
-            </h1>
+            <div className="hero__action">
+              <p className="hero__body">
+                Six chapters of scent, made quietly, by hand, in a converted
+                printworks above the Seine.
+              </p>
+              <a className="cta" href="mailto:archive@noctis.paris">Write to the atelier</a>
+            </div>
+          </StaggerItem>
+          <StaggerItem className="hero__meta-item">
+            <ul className="hero__meta">
+              <li>Six fragrances</li>
+              <li>Refilled, never resold</li>
+              <li>Paris, France</li>
+            </ul>
           </StaggerItem>
         </Stagger>
-      </motion.div>
-
-      <div className="hero__meta">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.7, duration: 1, ease: [0.16, 1, 0.3, 1] }}
-          className="mono"
-          style={{ maxWidth: "18ch" }}
-        >
-          Fragrance composed after dark.<br />Six chapters of scent.
-        </motion.div>
-
-        <motion.div
-          className="hero__scroll"
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.9, duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <span className="mono">Scroll</span>
-          <motion.span
-            style={{ display: "block", width: 1, height: 38, background: "var(--hair-strong)", originY: 0 }}
-            animate={{ scaleY: [0.25, 1, 0.25] }}
-            transition={{ duration: 2.4, ease: "easeInOut", repeat: Infinity, times: [0, 0.5, 1] }}
-          />
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.7, duration: 1, ease: [0.16, 1, 0.3, 1] }}
-          className="mono"
-          style={{ textAlign: "right", maxWidth: "22ch" }}
-        >
-          N° 01 — 06<br />An olfactory biography
-        </motion.div>
       </div>
     </section>
   );

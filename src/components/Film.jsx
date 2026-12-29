@@ -1,112 +1,159 @@
-import { useRef, useState } from "react";
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence, useInView, useReducedMotion } from "framer-motion";
 
-import { Reveal, Stagger, StaggerItem } from "./primitives";
+import { useLockBody } from "./primitives";
 
-const FILM_IMG =
-  "https://images.unsplash.com/photo-1575550979243-c5940f5a3e3c?q=80&w=2400&auto=format&fit=crop";
+const FILM_IMG = "/images/hand-working.jpg";
 
 function Film() {
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const scale = useTransform(scrollYProgress, [0, 0.5, 1], [1.2, 1.02, 1.2]);
-  const y = useTransform(scrollYProgress, [0, 1], ["-8%", "8%"]);
+  const triggerRef = useRef(null);
+  const closeRef = useRef(null);
+  const headRef = useRef(null);
+  const plateRef = useRef(null);
+  const reduce = useReducedMotion();
+  const headInView = useInView(headRef, { once: true, amount: 0.35 });
+  const plateInView = useInView(plateRef, { once: true, amount: 0.2 });
   const [open, setOpen] = useState(false);
+
+  useLockBody(open);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previous = triggerRef.current;
+    closeRef.current?.focus();
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+      }
+      if (event.key === "Tab") {
+        event.preventDefault();
+        closeRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      previous?.focus();
+    };
+  }, [open]);
+
+  const ease = [0.16, 1, 0.3, 1];
 
   return (
     <>
-      {/* Caption strip — editorial intro */}
-      <section className="section section--pad-tight" style={{ background: "var(--void)" }}>
-        <div className="split">
-          <div>
-            <Reveal><span className="label">§ 04 — Campaign Film</span></Reveal>
-            <Reveal delay={0.06}>
-              <h2 className="display display--md" style={{ marginTop: "1.4rem", maxWidth: "11ch" }}>
-                <span className="italic">After</span> the light has gone.
-              </h2>
-            </Reveal>
-          </div>
-          <div>
-            <Reveal delay={0.1}>
-              <p className="body-copy body-copy--wide" style={{ maxWidth: "52ch" }}>
+      <section className="film" id="film">
+        <div className="wrap">
+          <div className="film__head" ref={headRef}>
+            <motion.h2
+              className="display film__title"
+              initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
+              animate={{ clipPath: headInView ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)" }}
+              transition={{ duration: reduce ? 0 : 0.85, ease }}
+            >
+              After the light has gone.
+            </motion.h2>
+            <div className="film__intro">
+              <p className="film__copy">
                 Filmed over four nights in a disused printworks near Bercy,
                 on a single handheld 16mm camera. No music, no dialogue.
                 Only the house, the formulas, and the long blue hour before dawn.
               </p>
-            </Reveal>
-            <Reveal delay={0.14}>
-              <dl style={{ marginTop: "1.6rem", display: "grid", gridTemplateColumns: "auto 1fr", gap: "0.6rem 2rem" }}>
-                <dt className="mono" style={{ opacity: 0.55 }}>Director</dt><dd className="mono">L. Vasseur</dd>
-                <dt className="mono" style={{ opacity: 0.55 }}>Format</dt><dd className="mono">16mm · No sync sound</dd>
-                <dt className="mono" style={{ opacity: 0.55 }}>Length</dt><dd className="mono">3 minutes 12</dd>
-                <dt className="mono" style={{ opacity: 0.55 }}>Location</dt><dd className="mono">Bercy, Paris</dd>
+              <dl className="film__specs">
+                <dt>Director</dt><dd>L. Vasseur</dd>
+                <dt>Format</dt><dd>16mm, no sync sound</dd>
+                <dt>Length</dt><dd>3 minutes 12</dd>
+                <dt>Location</dt><dd>Bercy, Paris</dd>
               </dl>
-            </Reveal>
+            </div>
+          </div>
+
+          <div className="film__plate-wrap" ref={plateRef}>
+          <motion.figure
+            className="film__plate"
+            initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
+            animate={{ clipPath: plateInView ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)" }}
+            transition={{ duration: reduce ? 0 : 1, ease }}
+          >
+            <div className="film__frame">
+              <img className="film__bg" src={FILM_IMG} alt="" aria-hidden="true" />
+              <button
+                ref={triggerRef}
+                type="button"
+                className="film__trigger"
+                onClick={() => setOpen(true)}
+                aria-label="Open campaign film preview: Le Souffle — une nuit"
+              >
+                <span className="film__center">
+                  <span className="film__play" aria-hidden="true"><span /></span>
+                  <span className="film__view">View preview</span>
+                  <span className="film__name">Le Souffle — une nuit</span>
+                  <span className="film__meta">Campaign preview, MMXXV</span>
+                </span>
+              </button>
+            </div>
+            <figcaption className="film__caption">
+              <span>Campaign film, preview still</span>
+              <span>Plate 07</span>
+            </figcaption>
+          </motion.figure>
           </div>
         </div>
-      </section>
-
-      {/* The poster / player */}
-      <section className="film" ref={ref} id="film">
-        <motion.div className="film__poster" style={{ onClick: () => {} }} onMouseDown={() => setOpen(true)}>
-          <motion.img src={FILM_IMG} alt="Still from the Noctis campaign film" style={{ y, scale }} />
-          <motion.div className="film__center" style={{ onClick: () => {} }} onMouseDown={() => setOpen(true)} layout>
-            <Reveal>
-              <Stagger gap={0.14}>
-                <StaggerItem>
-                  <div className="film__play"><span/></div>
-                </StaggerItem>
-                <StaggerItem>
-                  <span className="label">Press to view</span>
-                </StaggerItem>
-                <StaggerItem>
-                  <h3 className="display display--sm" style={{ margin: "1.2rem 0 0.6rem" }}>
-                    Le Souffle — <span className="italic">une nuit</span>
-                  </h3>
-                </StaggerItem>
-                <StaggerItem>
-                  <div className="mono" style={{ opacity: 0.6 }}>Campaign · MMXXV</div>
-                </StaggerItem>
-              </Stagger>
-            </Reveal>
-          </motion.div>
-        </motion.div>
       </section>
 
       <AnimatePresence>
         {open && (
           <motion.div
+            className="film-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
+            exit={{ opacity: 0, transition: { duration: reduce ? 0.01 : 0.16, ease } }}
+            transition={{ duration: reduce ? 0.01 : 0.2, ease }}
             onClick={() => setOpen(false)}
-            style={{ position: "fixed", inset: 0, zIndex: 10500, background: "rgba(2,2,2,0.96)",
-              display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
           >
             <motion.div
-              initial={{ scale: 0.94 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.96 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              style={{ width: "min(92vw, 1100px)", aspectRatio: "16 / 9", position: "relative",
-                overflow: "hidden", background: "#000" }}
-              onClick={(e) => e.stopPropagation()}
+              className="film-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="film-dialog-title"
+              aria-describedby="film-dialog-desc"
+              initial={{ scale: reduce ? 1 : 0.95, y: reduce ? 0 : 24, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: reduce ? 1 : 0.97, y: reduce ? 0 : 12, opacity: 0, transition: { duration: reduce ? 0.01 : 0.18, ease } }}
+              transition={{ duration: reduce ? 0.01 : 0.24, ease }}
+              onClick={(event) => event.stopPropagation()}
             >
-              <motion.img src={FILM_IMG} alt=""
-                style={{ width: "100%", height: "100%", objectFit: "cover",
-                  filter: "grayscale(0.5) contrast(1.08) brightness(0.55)" }} />
-              <div style={{ position: "absolute", inset: 0, display: "flex",
-                alignItems: "center", justifyContent: "center" }}>
-                <div style={{ textAlign: "center", color: "var(--bone)" }}>
-                  <div className="mono" style={{ opacity: 0.6 }}>Campaign film — placeholder</div>
-                  <div className="lede" style={{ fontSize: "1.6rem", marginTop: "0.6rem" }}>
-                    A quiet that doesn't need a soundtrack.
-                  </div>
-                </div>
-              </div>
-              <div className="mono" style={{ position: "absolute", top: "1.4rem", right: "1.6rem",
-                color: "var(--bone)", opacity: 0.7 }}>Close ✕</div>
+              <motion.img
+                className="film-dialog__img"
+                src={FILM_IMG}
+                alt="A perfumer's worktable with glass vessels and blotter paper"
+                initial={{ scale: reduce ? 1 : 1.12 }}
+                animate={{ scale: 1 }}
+                transition={{ duration: reduce ? 0.01 : 0.9, ease }}
+              />
+              <motion.div
+                className="film-dialog__overlay"
+                initial={{ opacity: 0, y: reduce ? 0 : 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reduce ? 0.01 : 0.45, delay: reduce ? 0 : 0.1, ease }}
+              >
+                <p className="film-dialog__eyebrow">Campaign preview</p>
+                <h3 id="film-dialog-title" className="film-dialog__title">
+                  Le Souffle — une nuit
+                </h3>
+                <p id="film-dialog-desc" className="film-dialog__copy">
+                  The film is not available to watch online yet.
+                </p>
+              </motion.div>
+              <button
+                ref={closeRef}
+                type="button"
+                className="film-dialog__close"
+                onClick={() => setOpen(false)}
+                aria-label="Close campaign preview"
+              >
+                Close <span aria-hidden="true">×</span>
+              </button>
             </motion.div>
           </motion.div>
         )}
